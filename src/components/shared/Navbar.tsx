@@ -66,23 +66,29 @@ export default function Navbar() {
         animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }}
         className="md:hidden overflow-hidden"
       >
-        <div className="px-4 pb-4 space-y-3">
-          {['Problem', 'Revenue', 'Architecture', 'Market'].map(item => (
-            <a
-              key={item}
-              href={`#${item.toLowerCase()}`}
-              onClick={() => setOpen(false)}
-              className="block text-sm text-gray-400 hover:text-white transition-colors py-2"
-            >
-              {item}
-            </a>
-          ))}
-          <Link href="/dashboard" onClick={() => setOpen(false)}>
-            <button className="w-full px-5 py-2 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-white text-sm font-semibold">
-              Dashboard
-            </button>
-          </Link>
-        </div>
+          <div className="px-4 pb-4 space-y-3">
+            {['Problem', 'Revenue', 'Architecture', 'Market'].map(item => (
+              <a
+                key={item}
+                href={`#${item.toLowerCase()}`}
+                onClick={() => setOpen(false)}
+                className="block text-sm text-gray-400 hover:text-white transition-colors py-2"
+              >
+                {item}
+              </a>
+            ))}
+            <Link href="/heatmap" onClick={() => setOpen(false)} className="block text-sm text-gray-400 hover:text-white transition-colors py-2">
+              Heatmap
+            </Link>
+            <Link href="/admin" onClick={() => setOpen(false)} className="block text-sm text-gray-400 hover:text-white transition-colors py-2">
+              Admin
+            </Link>
+            <Link href="/dashboard" onClick={() => setOpen(false)}>
+              <button className="w-full px-5 py-2 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-white text-sm font-semibold">
+                Dashboard
+              </button>
+            </Link>
+          </div>
       </motion.div>
     </motion.nav>
   );
