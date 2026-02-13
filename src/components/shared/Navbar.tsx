@@ -24,23 +24,29 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-8">
-          {['Problem', 'Revenue', 'Architecture', 'Market'].map(item => (
-            <a
-              key={item}
-              href={`#${item.toLowerCase()}`}
-              className="text-sm text-gray-400 hover:text-white transition-colors"
-            >
-              {item}
-            </a>
-          ))}
-          <Link href="/dashboard">
-            <button className="px-5 py-2 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-white text-sm font-semibold hover:shadow-lg hover:shadow-purple-500/25 transition-all hover:scale-105">
-              Dashboard
-            </button>
-          </Link>
-        </div>
+          {/* Desktop nav */}
+          <div className="hidden md:flex items-center gap-8">
+            {['Problem', 'Revenue', 'Architecture', 'Market'].map(item => (
+              <a
+                key={item}
+                href={`#${item.toLowerCase()}`}
+                className="text-sm text-gray-400 hover:text-white transition-colors"
+              >
+                {item}
+              </a>
+            ))}
+            <Link href="/heatmap" className="text-sm text-gray-400 hover:text-white transition-colors">
+              Heatmap
+            </Link>
+            <Link href="/admin" className="text-sm text-gray-400 hover:text-white transition-colors">
+              Admin
+            </Link>
+            <Link href="/dashboard">
+              <button className="px-5 py-2 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-white text-sm font-semibold hover:shadow-lg hover:shadow-purple-500/25 transition-all hover:scale-105">
+                Dashboard
+              </button>
+            </Link>
+          </div>
 
         {/* Mobile toggle */}
         <button onClick={() => setOpen(!open)} className="md:hidden text-white p-2">
