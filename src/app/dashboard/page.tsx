@@ -3,13 +3,16 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SERVICES, calculatePrice, calculateDemandMultiplier } from '@/lib/pricing-engine';
-import type { PricingBreakdown, Notification } from '@/types';
+import type { PricingBreakdownDetailed } from '@/lib/pricing-engine';
+import type { Notification } from '@/types';
+import { DEMO_SCENARIO, getTimeSeed } from '@/lib/mockData';
 import PricingCalculator from '@/components/dashboard/PricingCalculator';
 import SurgeVisualizer from '@/components/dashboard/SurgeVisualizer';
 import ChartsPanel from '@/components/dashboard/ChartsPanel';
 import AIInsightsPanel from '@/components/dashboard/AIInsightsPanel';
 import RiskPanel from '@/components/dashboard/RiskPanel';
-import PriceBreakdownPanel from '@/components/dashboard/PriceBreakdownPanel';
+import SurgeBreakdown from '@/components/SurgeBreakdown';
+import BookingCard from '@/components/BookingCard';
 import Link from 'next/link';
 
 export default function DashboardPage() {
@@ -18,10 +21,13 @@ export default function DashboardPage() {
   const [isUrgent, setIsUrgent] = useState(false);
   const [activeRequests, setActiveRequests] = useState(15);
   const [availableProviders, setAvailableProviders] = useState(10);
-  const [pricing, setPricing] = useState<PricingBreakdown | null>(null);
+  const [pricing, setPricing] = useState<PricingBreakdownDetailed | null>(null);
   const [demoMode, setDemoMode] = useState(false);
+  const [fairPricingEnabled, setFairPricingEnabled] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState<string>('');
+  const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(30);
   const demoRef = useRef(demoMode);
 
   useEffect(() => { demoRef.current = demoMode; }, [demoMode]);
@@ -33,48 +39,62 @@ export default function DashboardPage() {
       isUrgent,
       activeRequests,
       availableProviders,
-    });
+    }, fairPricingEnabled);
     setPricing(result);
-  }, [serviceId, distance, isUrgent, activeRequests, availableProviders]);
+  }, [serviceId, distance, isUrgent, activeRequests, availableProviders, fairPricingEnabled]);
 
   useEffect(() => {
     recalculate();
   }, [recalculate]);
 
-  // Demo mode simulation
+  // 30-second demand refresh (only when NOT in demo mode)
   useEffect(() => {
-    if (!demoMode) return;
+    if (demoMode) return;
 
-    const demoMessages = [
-      { message: 'High demand detected in your area!', type: 'surge' as const },
-      { message: 'Surge adjusted to maintain provider availability!', type: 'info' as const },
-      { message: 'New provider entered the zone — rebalancing prices', type: 'info' as const },
-      { message: 'Peak hours approaching — preemptive surge engaged', type: 'warning' as const },
-      { message: 'Demand prediction confidence: 92%', type: 'info' as const },
-      { message: 'Provider earnings optimized for fair compensation', type: 'info' as const },
-    ];
-
-    let msgIndex = 0;
-    const interval = setInterval(() => {
-      if (!demoRef.current) return;
-
-      const newReqs = Math.floor(Math.random() * 25) + 5;
-      const newProviders = Math.floor(Math.random() * 12) + 3;
+    const refreshDemand = () => {
+      const seed = getTimeSeed();
+      const seedFn = (s: number) => {
+        const x = Math.sin(s) * 10000;
+        return x - Math.floor(x);
+      };
+      const newReqs = 8 + Math.floor(seedFn(seed * 7) * 20);
+      const newProviders = 4 + Math.floor(seedFn(seed * 13) * 12);
       setActiveRequests(newReqs);
       setAvailableProviders(newProviders);
+      setLastRefresh(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    };
 
-      const msg = demoMessages[msgIndex % demoMessages.length];
-      const notification: Notification = {
+    refreshDemand();
+    const interval = setInterval(refreshDemand, 30000);
+    return () => clearInterval(interval);
+  }, [demoMode]);
+
+  // Countdown timer
+  useEffect(() => {
+    const tick = () => {
+      const secs = 30 - (Math.floor(Date.now() / 1000) % 30);
+      setSecondsUntilRefresh(secs);
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Demo mode: freeze to predefined scenario
+  useEffect(() => {
+    if (demoMode) {
+      setActiveRequests(DEMO_SCENARIO.activeRequests);
+      setAvailableProviders(DEMO_SCENARIO.availableProviders);
+      const n: Notification = {
         id: Date.now().toString(),
-        message: msg.message,
-        type: msg.type,
+        message: `Demo Mode: ${DEMO_SCENARIO.name} — ${DEMO_SCENARIO.description}`,
+        type: 'info',
         timestamp: Date.now(),
       };
-      setNotifications(prev => [notification, ...prev].slice(0, 5));
-      msgIndex++;
-    }, 3000);
-
-    return () => clearInterval(interval);
+      setNotifications([n]);
+    } else {
+      setNotifications([]);
+    }
   }, [demoMode]);
 
   const demandMultiplier = calculateDemandMultiplier(activeRequests, availableProviders);
@@ -105,6 +125,22 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Nav links */}
+            <Link href="/heatmap" className="hidden md:block text-xs text-gray-400 hover:text-white transition-colors">
+              Heatmap
+            </Link>
+            <Link href="/admin" className="hidden md:block text-xs text-gray-400 hover:text-white transition-colors">
+              Admin
+            </Link>
+
+            {/* Live data badge */}
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 glass rounded-full">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+              <span className="text-[10px] text-gray-400">
+                {demoMode ? 'Demo frozen' : `Live data • ${secondsUntilRefresh}s`}
+              </span>
+            </div>
+
             {/* Demo Mode Toggle */}
             <motion.button
               onClick={() => setDemoMode(!demoMode)}
@@ -116,14 +152,8 @@ export default function DashboardPage() {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
-              {demoMode ? '🎤 Demo Live' : '🎤 Demo Mode'}
+              {demoMode ? 'Demo Live' : 'Demo Mode'}
             </motion.button>
-
-            {/* Status indicator */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 glass rounded-full">
-              <span className={`w-2 h-2 rounded-full ${demoMode ? 'bg-orange-400' : 'bg-green-400'} animate-pulse`} />
-              <span className="text-xs text-gray-400">{demoMode ? 'Simulating' : 'Live'}</span>
-            </div>
           </div>
         </div>
       </header>
@@ -171,7 +201,7 @@ export default function DashboardPage() {
 
         {/* Main grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left column - Calculator */}
+          {/* Left column - Calculator + Surge Breakdown + Booking */}
           <div className="lg:col-span-4 space-y-6">
             <PricingCalculator
               serviceId={serviceId}
@@ -187,7 +217,22 @@ export default function DashboardPage() {
               demoMode={demoMode}
             />
 
-            {pricing && <PriceBreakdownPanel pricing={pricing} />}
+            {pricing && (
+              <SurgeBreakdown
+                pricing={pricing}
+                fairPricingEnabled={fairPricingEnabled}
+                onToggleFairPricing={() => setFairPricingEnabled(!fairPricingEnabled)}
+              />
+            )}
+
+            {pricing && (
+              <BookingCard
+                serviceId={serviceId}
+                distance={distance}
+                surgeMultiplier={pricing.demandMultiplier}
+                finalPrice={pricing.finalPrice}
+              />
+            )}
           </div>
 
           {/* Center column - Visualizations */}
@@ -207,6 +252,15 @@ export default function DashboardPage() {
             <RiskPanel />
           </div>
         </div>
+
+        {/* Last refresh info */}
+        {lastRefresh && !demoMode && (
+          <div className="text-center mt-6">
+            <span className="text-xs text-gray-600">
+              Demand data refreshes every 30 seconds • Last updated: {lastRefresh}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
