@@ -1,0 +1,7 @@
+{
+  "projectId": "ad7f94bc-26f3-4fe2-b3df-395262ede77c",
+  "createdAt": 1771015459359,
+  "version": "1.0",
+  "startupCommands": ["npm install; npm run dev"],
+  "templateId": "any"
+}
